@@ -792,6 +792,30 @@ body {
   transform: translateY(0);
 }
 
+/* ===== 跳过按钮 ===== */
+.skip-btn {
+  display: block;
+  margin: var(--space-md) auto 0;
+  padding: var(--space-sm) var(--space-lg);
+  background: transparent;
+  color: var(--text-tertiary);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.skip-btn:hover {
+  color: var(--text-secondary);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.skip-btn:active {
+  transform: scale(0.98);
+}
+
 /* ===== 价格样式 ===== */
 .price {
   font-family: var(--font-mono);

@@ -290,33 +290,82 @@ function showWelcomeModal() {
     modal.classList.add('active');
 
     let selectedPlatform = 'pc';
+    let autoCloseTimer = null;
+
+    // ESC 键关闭弹窗
+    const escHandler = (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            closeModal();
+        }
+    };
+    document.addEventListener('keydown', escHandler);
+
+    // 10秒无操作自动关闭
+    const resetAutoClose = () => {
+        if (autoCloseTimer) clearTimeout(autoCloseTimer);
+        autoCloseTimer = setTimeout(() => {
+            if (modal.classList.contains('active')) {
+                closeModal();
+            }
+        }, 10000);
+    };
+
+    const closeModal = () => {
+        localStorage.setItem('warframe_visited', 'true');
+        modal.classList.remove('active');
+        document.removeEventListener('keydown', escHandler);
+        if (autoCloseTimer) clearTimeout(autoCloseTimer);
+    };
 
     document.querySelectorAll('.platform-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.platform-btn').forEach(b => b.classList.remove('selected'));
             btn.classList.add('selected');
             selectedPlatform = btn.dataset.platform;
+            resetAutoClose();
         });
     });
 
-    document.getElementById('start-btn').addEventListener('click', async () => {
-        try {
-            await fetch(`${API_BASE}/api/pref`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ key: 'platform', value: selectedPlatform })
-            });
-
-            localStorage.setItem('warframe_visited', 'true');
-            modal.classList.remove('active');
-
-            addChatMessage('system', `欢迎使用 Warframe 交易助手！已设置平台为 ${selectedPlatform.toUpperCase()}。`);
+    // 跳过按钮 - 快速进入
+    const skipBtn = document.getElementById('skip-btn');
+    if (skipBtn) {
+        skipBtn.addEventListener('click', async () => {
+            try {
+                await fetch(`${API_BASE}/api/pref`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: 'platform', value: 'pc' })
+                });
+            } catch (e) {}
+            closeModal();
+            addChatMessage('system', '欢迎使用 Warframe 交易助手！已设置平台为 PC。');
             addChatMessage('agent', '你好，Tenno！我是你的交易助手。可以问我任何关于 Warframe 物品价格的问题。\n\n**快速开始：**\n- 直接输入物品名查询价格\n- 使用 `/fav add 物品名` 添加收藏\n- 使用 `/alert add 物品名 below 40` 设置提醒');
-        } catch (error) {
-            console.error('保存偏好失败:', error);
-            showToast('保存偏好失败，请重试', 'error');
-        }
-    });
+        });
+    }
+
+    // 开始使用按钮
+    const startBtn = document.getElementById('start-btn');
+    if (startBtn) {
+        startBtn.addEventListener('click', async () => {
+            try {
+                await fetch(`${API_BASE}/api/pref`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: 'platform', value: selectedPlatform })
+                });
+
+                closeModal();
+                addChatMessage('system', `欢迎使用 Warframe 交易助手！已设置平台为 ${selectedPlatform.toUpperCase()}。`);
+                addChatMessage('agent', '你好，Tenno！我是你的交易助手。可以问我任何关于 Warframe 物品价格的问题。\n\n**快速开始：**\n- 直接输入物品名查询价格\n- 使用 `/fav add 物品名` 添加收藏\n- 使用 `/alert add 物品名 below 40` 设置提醒');
+            } catch (error) {
+                console.error('保存偏好失败:', error);
+                showToast('保存偏好失败，请重试', 'error');
+            }
+        });
+    }
+
+    // 启动自动关闭计时器
+    resetAutoClose();
 }
 
 // ===== 粒子背景系统 =====
